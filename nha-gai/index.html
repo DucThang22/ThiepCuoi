@@ -46,7 +46,7 @@
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
   
   <!-- CSS Stylesheet -->
-  <link rel="stylesheet" href="../style.css?v=20261129c">
+  <link rel="stylesheet" href="../style.css?v=20261129d">
 </head>
 <body class="envelope-locked" data-side="nha-gai">
 
@@ -128,6 +128,8 @@
       <!-- Thông tin phía dưới phong bì: Tên cô dâu chú rể -->
       <div class="envelope-bottom-info" id="envelope-bottom-info">
         <div class="envelope-couple-names">Kiều Trang &amp; Đức Thắng</div>
+        <!-- Tên khách mời: lấy từ link ?moi=Tên (script.js tự điền, không có tên thì ẩn) -->
+        <div class="envelope-guest" id="envelope-guest" hidden><span class="envelope-guest-label">Trân trọng kính mời</span><span class="envelope-guest-name" id="envelope-guest-name"></span></div>
       </div>
 
     </div>
@@ -213,7 +215,7 @@
                 <span class="cl-letter-heart"><i class="fa-solid fa-heart"></i></span>
               </div>
               <div class="cl-letter-body">
-                <p class="cl-letter-greeting">Gửi đến gia đình và bạn bè thân mến,</p>
+                <p class="cl-letter-greeting" id="letter-greeting">Gửi đến gia đình và bạn bè thân mến,</p>
                 <p class="cl-letter-paragraph">
                   Trong hành trình của mỗi người, có những khoảnh khắc sẽ trở nên đáng nhớ hơn bởi sự hiện diện của những người ta yêu quý. Và hôm nay, chúng mình thật may mắn khi có bạn cùng đồng hành, sẻ chia niềm vui trong dấu mốc đặc biệt của cuộc đời.
                 </p>
@@ -922,6 +924,6 @@
   <div id="toast" class="toast-msg">Đã lưu thông tin thành công!</div>
 
   <!-- Main JavaScript File -->
-  <script src="../script.js?v=20261129c"></script>
+  <script src="../script.js?v=20261129d"></script>
 </body>
 </html>

@@ -41,6 +41,43 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==========================================
+  // 0.05. TÊN KHÁCH MỜI TỪ LINK (?moi=Tên khách)
+  // Ví dụ: /nha-trai?moi=Anh+Tuấn => "Trân trọng kính mời Anh Tuấn"
+  // ==========================================
+  const guestName = (function readGuestName() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const raw = params.get('moi') || params.get('to') || '';
+      // Gọn khoảng trắng, giới hạn độ dài để không vỡ bố cục
+      return raw.replace(/\s+/g, ' ').trim().slice(0, 60);
+    } catch (e) {
+      return '';
+    }
+  })();
+
+  if (guestName) {
+    const guestBox = document.getElementById('envelope-guest');
+    const guestNameEl = document.getElementById('envelope-guest-name');
+    if (guestBox && guestNameEl) {
+      guestNameEl.textContent = guestName; // textContent: an toàn, không chèn được HTML
+      guestBox.hidden = false;
+    }
+
+    const letterGreeting = document.getElementById('letter-greeting');
+    if (letterGreeting) {
+      letterGreeting.textContent = `Gửi đến ${guestName} thân mến,`;
+    }
+
+    // Điền sẵn tên khách vào form xác nhận tham dự & lời chúc
+    ['rsvp-name', 'wish-name'].forEach(id => {
+      const input = document.getElementById(id);
+      if (input && !input.value) input.value = guestName;
+    });
+
+    document.title = `Kính mời ${guestName} | ${document.title}`;
+  }
+
+  // ==========================================
   // 0.1. HIỆN PHONG BÌ TRỌN VẸN KHI ẢNH & FONT ĐÃ SẴN SÀNG
   // (tối đa chờ 3s, mạng chậm vẫn hiện; ảnh đã cache thì hiện ngay lập tức)
   // ==========================================
@@ -1096,7 +1133,7 @@ document.addEventListener('DOMContentLoaded', () => {
         time: '08:30 29/11/2026'
       },
       {
-        name: 'Minh Đức (bạn thân)',
+        name: 'Minh Đức',
         text: 'Thắng ơi, cuối cùng cũng đến ngày này rồi! Chúc vợ chồng bạn hạnh phúc, hẹn gặp ở đám cưới 20/12 nhé!',
         time: '09:15 29/11/2026'
       },
@@ -1106,7 +1143,7 @@ document.addEventListener('DOMContentLoaded', () => {
         time: '10:40 29/11/2026'
       },
       {
-        name: 'Quang Huy (đồng nghiệp)',
+        name: 'Quang Huy',
         text: 'Chúc mừng hạnh phúc anh Thắng và chị Trang! Chúc anh chị mãi ngọt ngào như ngày đầu.',
         time: '13:05 29/11/2026'
       }
@@ -1118,7 +1155,7 @@ document.addEventListener('DOMContentLoaded', () => {
         time: '08:10 29/11/2026'
       },
       {
-        name: 'Phương Linh (bạn thân)',
+        name: 'Phương Linh',
         text: 'Trang ơi, chúc mừng cậu! Cô dâu xinh nhất năm nay. Chúc hai bạn trăm năm hạnh phúc!',
         time: '10:20 29/11/2026'
       },

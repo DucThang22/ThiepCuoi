@@ -789,6 +789,42 @@ picture { display: contents; }
   line-height: 1.1;
 }
 
+/* Tên khách mời cá nhân hoá từ link ?moi=Tên */
+.envelope-guest {
+  margin: 14px auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 92%;
+}
+
+.envelope-guest[hidden] { display: none; }
+
+.envelope-guest-label {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #9a5a60;
+}
+
+.envelope-guest-name {
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  font-style: italic;
+  color: #6d1a20;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 440px) {
+  .envelope-guest { margin-top: 10px; }
+  .envelope-guest-name { font-size: 1.2rem; }
+}
+
 /* Envelope Mobile responsive */
 @media (max-width: 440px) {
   .envelope-screen-wrapper { padding: 15px 10px; }

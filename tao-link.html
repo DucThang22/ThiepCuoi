@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#fbf6f2">
+  <title>Tạo Link Mời Khách</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9D%A4%EF%B8%8F%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    @font-face { font-family: 'Pinyon Script'; font-display: swap;
+      src: url(assets/fonts/pinyon-script-vietnamese.woff2) format('woff2');
+      unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+    @font-face { font-family: 'Pinyon Script'; font-display: swap;
+      src: url(assets/fonts/pinyon-script-latin-ext.woff2) format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF; }
+    @font-face { font-family: 'Pinyon Script'; font-display: swap;
+      src: url(assets/fonts/pinyon-script-latin.woff2) format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F; }
+
+    :root {
+      --bg: #fbf6f2; --card: #ffffff; --wine: #6d1a20; --wine-soft: #9c3540;
+      --border: #efd0d4; --muted: #726063; --blush: #fcedef; --ok: #2e7d4f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #ffffff 0%, var(--bg) 60%, #efe4da 100%) fixed;
+      color: #2c1f21; min-height: 100vh; padding: 28px 16px 48px;
+    }
+    .wrap { max-width: 480px; margin: 0 auto; }
+    .head { text-align: center; margin-bottom: 20px; }
+    .head .script { font-family: 'Pinyon Script', cursive; font-size: 2.4rem; color: var(--wine); line-height: 1.1; }
+    .head p { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+      padding: 20px 18px; box-shadow: 0 10px 30px rgba(112, 34, 42, 0.07); margin-bottom: 16px;
+    }
+    label.lbl { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 8px; }
+    .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+    .sides input { position: absolute; opacity: 0; pointer-events: none; }
+    .sides label {
+      display: block; text-align: center; padding: 12px 8px; border-radius: 14px; cursor: pointer;
+      border: 1.5px solid var(--border); font-weight: 600; color: var(--muted); background: #fff;
+    }
+    .sides input:checked + label { border-color: var(--wine-soft); background: var(--blush); color: var(--wine); }
+    .sides input:focus-visible + label { outline: 2px solid var(--wine-soft); outline-offset: 2px; }
+    input[type=text] {
+      width: 100%; padding: 13px 14px; border-radius: 14px; border: 1.5px solid var(--border);
+      font: inherit; font-size: 1rem; background: #fffafa; color: inherit;
+    }
+    input[type=text]:focus { outline: none; border-color: var(--wine-soft); }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+    .result {
+      margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: var(--blush);
+      font-size: 0.85rem; word-break: break-all; color: var(--wine); min-height: 46px;
+    }
+    .result.empty { color: var(--muted); font-style: italic; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    button, a.btn {
+      font: inherit; font-weight: 600; font-size: 0.95rem; padding: 12px; border-radius: 999px;
+      border: none; cursor: pointer; text-align: center; text-decoration: none;
+    }
+    .primary { background: linear-gradient(135deg, #9c3540, #6d1a20); color: #fff; }
+    .ghost { background: #fff; color: var(--wine); border: 1.5px solid var(--border); }
+    button:disabled, a.btn[aria-disabled=true] { opacity: 0.45; pointer-events: none; }
+    .history h2 { font-family: 'Playfair Display', serif; font-size: 1.05rem; color: var(--wine); margin-bottom: 10px; }
+    .history ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .history li {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; font-size: 0.88rem;
+    }
+    .history li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history li small { color: var(--muted); }
+    .history li button { padding: 6px 12px; font-size: 0.8rem; flex-shrink: 0; }
+    .history .none { color: var(--muted); font-size: 0.85rem; }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+      background: var(--ok); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 0.9rem;
+      opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="head">
+      <div class="script">Tạo link mời khách</div>
+      <p>Gõ tên khách để có link thiệp riêng. Khi gửi qua Zalo/Messenger, khung xem trước và thiệp đều hiện tên khách.</p>
+    </div>
+
+    <section class="card">
+      <label class="lbl">Thiệp của</label>
+      <div class="sides">
+        <input type="radio" name="side" id="side-trai" value="nha-trai" checked>
+        <label for="side-trai">Nhà trai</label>
+        <input type="radio" name="side" id="side-gai" value="nha-gai">
+        <label for="side-gai">Nhà gái</label>
+      </div>
+
+      <label class="lbl" for="guest">Tên khách mời</label>
+      <input type="text" id="guest" maxlength="60" autocomplete="off" placeholder="Ví dụ: Anh Tuấn và gia đình">
+      <p class="hint">Gợi ý: ghi kèm cách xưng hô, ví dụ "Bác Hải", "Chị Lan và gia đình".</p>
+
+      <div class="result empty" id="result">Link sẽ hiện ở đây sau khi bạn nhập tên.</div>
+      <div class="actions">
+        <button type="button" class="primary" id="copy" disabled>Sao chép link</button>
+        <button type="button" class="ghost" id="share" disabled>Chia sẻ…</button>
+      </div>
+      <div class="actions" style="grid-template-columns: 1fr;">
+        <a class="btn ghost" id="open" href="#" target="_blank" rel="noopener" aria-disabled="true">Mở thử thiệp</a>
+      </div>
+    </section>
+
+    <section class="card history">
+      <h2>Link đã tạo gần đây</h2>
+      <ul id="history"></ul>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      // Khung xem trước có tên khách chỉ hoạt động trên Vercel => luôn tạo link Vercel
+      var SITE = 'https://thangtrangwedding.vercel.app';
+      var HISTORY_KEY = 'tao_link_history';
+      var guestInput = document.getElementById('guest');
+      var resultEl = document.getElementById('result');
+      var copyBtn = document.getElementById('copy');
+      var shareBtn = document.getElementById('share');
+      var openLink = document.getElementById('open');
+      var historyEl = document.getElementById('history');
+      var toastEl = document.getElementById('toast');
+      var toastTimer = null;
+
+      function clean(name) { return name.replace(/\s+/g, ' ').trim().slice(0, 60); }
+      function side() { return document.querySelector('input[name=side]:checked').value; }
+      function buildLink(s, name) {
+        return SITE + '/' + s + '?' + new URLSearchParams({ moi: name }).toString();
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
+      }
+
+      function readHistory() {
+        try { var h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); return Array.isArray(h) ? h : []; }
+        catch (e) { return []; }
+      }
+      function saveHistory(entry) {
+        var h = readHistory().filter(function (x) { return x.link !== entry.link; });
+        h.unshift(entry);
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(0, 50))); } catch (e) {}
+        renderHistory();
+      }
+      function renderHistory() {
+        var h = readHistory();
+        historyEl.innerHTML = '';
+        if (!h.length) {
+          var li = document.createElement('li'); li.className = 'none';
+          li.textContent = 'Chưa có link nào. Link bạn sao chép/chia sẻ sẽ được lưu ở đây (chỉ trên máy này).';
+          li.style.border = 'none'; li.style.padding = '0';
+          historyEl.appendChild(li); return;
+        }
+        h.forEach(function (item) {
+          var li = document.createElement('li');
+          var span = document.createElement('span');
+          span.textContent = item.name + ' ';
+          var small = document.createElement('small');
+          small.textContent = item.side === 'nha-gai' ? '· Nhà gái' : '· Nhà trai';
+          span.appendChild(small);
+          var btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'ghost'; btn.textContent = 'Sao chép';
+          btn.addEventListener('click', function () { copy(item.link); });
+          li.appendChild(span); li.appendChild(btn);
+          historyEl.appendChild(li);
+        });
+      }
+
+      function current() {
+        var name = clean(guestInput.value);
+        return name ? { name: name, side: side(), link: buildLink(side(), name) } : null;
+      }
+
+      function update() {
+        var c = current();
+        resultEl.classList.toggle('empty', !c);
+        resultEl.textContent = c ? c.link : 'Link sẽ hiện ở đây sau khi bạn nhập tên.';
+        copyBtn.disabled = shareBtn.disabled = !c;
+        openLink.setAttribute('aria-disabled', c ? 'false' : 'true');
+        openLink.href = c ? c.link : '#';
+      }
+
+      function copy(text) {
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); showToast('Đã sao chép link!'); }
+          catch (e) { showToast('Không sao chép được, hãy giữ vào link để copy.'); }
+          document.body.removeChild(ta);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { showToast('Đã sao chép link!'); }, fallback);
+        } else { fallback(); }
+      }
+
+      copyBtn.addEventListener('click', function () {
+        var c = current(); if (!c) return;
+        copy(c.link); saveHistory(c);
+      });
+
+      shareBtn.addEventListener('click', function () {
+        var c = current(); if (!c) return;
+        saveHistory(c);
+        if (navigator.share) {
+          navigator.share({ title: 'Thiệp mời cưới', text: 'Trân trọng kính mời ' + c.name, url: c.link })
+            .catch(function () {});
+        } else {
+          copy(c.link);
+        }
+      });
+
+      guestInput.addEventListener('input', update);
+      document.querySelectorAll('input[name=side]').forEach(function (r) { r.addEventListener('change', update); });
+      update();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
