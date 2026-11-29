@@ -1081,27 +1081,73 @@ document.addEventListener('DOMContentLoaded', () => {
   const guestbookForm = document.getElementById('guestbook-form');
   const guestbookMessages = document.getElementById('guestbook-messages');
 
-  const defaultWishes = [
-    {
-      name: 'Anh Nguyễn Hoàng Lâm',
-      text: 'Chúc mừng hai em trăm năm hạnh phúc! Chúc gia đình nhỏ luôn tràn ngập tiếng cười và yêu thương.',
-      time: '26/10/2026 10:15'
-    },
-    {
-      name: 'Chị Mai Lan',
-      text: 'Chúc cô dâu chú rể mãi ngọt ngào và gắn kết bền chặt như ngày đầu mới yêu nhé! Hẹn gặp hai bạn ngày 20/12.',
-      time: '26/10/2026 09:40'
-    },
-    {
-      name: 'Bạn Thảo Linh',
-      text: 'Chúc Kiều Trang và Đức Thắng luôn là hậu phương vững chắc và đồng hành cùng nhau trên mọi nẻo đường hạnh phúc!',
-      time: '26/10/2026 08:30'
-    }
-  ];
+  // Lời chúc mẫu riêng cho từng bên, xác định qua <body data-side="nha-trai|nha-gai">
+  // (sắp xếp từ cũ đến mới; khi hiển thị, lời chúc mới nhất nằm trên cùng)
+  const DEFAULT_WISHES = {
+    'nha-trai': [
+      {
+        name: 'Anh Hoàng Nam',
+        text: 'Chúc mừng Thắng và Trang! Chúc hai em trăm năm hạnh phúc, sớm có tin vui nhé!',
+        time: '07:45 29/11/2026'
+      },
+      {
+        name: 'Chị Thu Hà',
+        text: 'Chúc cô dâu chú rể luôn yêu thương, thấu hiểu và đồng hành cùng nhau trên mọi chặng đường.',
+        time: '08:30 29/11/2026'
+      },
+      {
+        name: 'Minh Đức (bạn thân)',
+        text: 'Thắng ơi, cuối cùng cũng đến ngày này rồi! Chúc vợ chồng bạn hạnh phúc, hẹn gặp ở đám cưới 20/12 nhé!',
+        time: '09:15 29/11/2026'
+      },
+      {
+        name: 'Cô Lan',
+        text: 'Cô chúc hai cháu bách niên giai lão, gia đình luôn đầm ấm, an vui.',
+        time: '10:40 29/11/2026'
+      },
+      {
+        name: 'Quang Huy (đồng nghiệp)',
+        text: 'Chúc mừng hạnh phúc anh Thắng và chị Trang! Chúc anh chị mãi ngọt ngào như ngày đầu.',
+        time: '13:05 29/11/2026'
+      }
+    ],
+    'nha-gai': [
+      {
+        name: 'Chị Ngọc Ánh',
+        text: 'Chúc mừng em gái Trang đi lấy chồng! Chúc hai em luôn hạnh phúc, yêu thương nhau trọn đời.',
+        time: '08:10 29/11/2026'
+      },
+      {
+        name: 'Phương Linh (bạn thân)',
+        text: 'Trang ơi, chúc mừng cậu! Cô dâu xinh nhất năm nay. Chúc hai bạn trăm năm hạnh phúc!',
+        time: '10:20 29/11/2026'
+      },
+      {
+        name: 'Bác Hải',
+        text: 'Bác chúc hai cháu sống hòa thuận, sớm sinh quý tử, gia đình luôn ấm êm.',
+        time: '12:35 29/11/2026'
+      }
+    ]
+  };
+
+  const wishesSide = DEFAULT_WISHES[document.body.getAttribute('data-side')]
+    ? document.body.getAttribute('data-side')
+    : 'nha-trai';
+  const defaultWishes = DEFAULT_WISHES[wishesSide];
+  // Mỗi bên một khoá riêng và chỉ lưu lời chúc khách tự gửi (không lưu kèm lời chúc mẫu),
+  // để khi sửa lời chúc mẫu thì mọi khách đều thấy bản mới; nhà trai/nhà gái không lẫn sang nhau.
+  const WISHES_STORAGE_KEY = 'wedding_wishes_' + wishesSide + '_v2';
+
+  // Xoá dữ liệu lời chúc kiểu cũ (từng lưu kèm 3 lời chúc mẫu cũ)
+  try { window.localStorage.removeItem('wedding_wishes'); } catch (e) { /* bỏ qua */ }
+
+  function getUserWishes() {
+    const stored = safeStorage.get(WISHES_STORAGE_KEY, []);
+    return Array.isArray(stored) ? stored : [];
+  }
 
   function getWishes() {
-    const stored = safeStorage.get('wedding_wishes', null);
-    return Array.isArray(stored) ? stored : defaultWishes.slice();
+    return defaultWishes.concat(getUserWishes());
   }
 
   function loadWishes() {
@@ -1129,7 +1175,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function addGuestbookEntry(name, text) {
-    const wishes = getWishes();
+    const wishes = getUserWishes();
     const newEntry = {
       name: name,
       text: text,
@@ -1139,7 +1185,7 @@ document.addEventListener('DOMContentLoaded', () => {
       })
     };
     wishes.push(newEntry);
-    safeStorage.set('wedding_wishes', wishes);
+    safeStorage.set(WISHES_STORAGE_KEY, wishes);
     loadWishes();
   }
 
