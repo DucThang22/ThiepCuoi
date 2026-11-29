@@ -1031,22 +1031,24 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
 
       const name = document.getElementById('rsvp-name').value.trim();
-      const phone = document.getElementById('rsvp-phone').value.trim();
+      // Ô "Số điện thoại" và "Số lượng người tham dự" có thể không có (bản nhà gái đã bỏ)
+      // => kiểm tra tồn tại trước khi đọc, tránh lỗi null làm hỏng nút Gửi Xác Nhận
+      const phoneInput = document.getElementById('rsvp-phone');
+      const phone = phoneInput ? phoneInput.value.trim() : '';
       const attendance = document.querySelector('input[name="attendance"]:checked').value;
-      // Ô "Số lượng người tham dự" có thể không có (bản nhà gái đã bỏ) => không được để lỗi null
       const guestsSelect = document.getElementById('rsvp-guests');
       const guests = attendance === 'yes' ? (guestsSelect ? guestsSelect.value : 1) : 0;
       const note = document.getElementById('rsvp-note').value.trim();
 
-      if (!name || !phone) {
-        window.showToast("Vui lòng điền Họ tên và Số điện thoại!");
+      if (!name || (phoneInput && !phone)) {
+        window.showToast(phoneInput ? "Vui lòng điền Họ tên và Số điện thoại!" : "Vui lòng điền Họ tên của bạn!");
         return;
       }
 
       const rsvpData = {
         id: Date.now(),
         name: name,
-        phone: phone,
+        phone: phone || 'Không có',
         attendance: attendance === 'yes' ? 'Tham gia' : 'Không tham gia',
         guests: guests,
         note: note || 'Không có',
