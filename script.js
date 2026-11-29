@@ -1033,7 +1033,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const name = document.getElementById('rsvp-name').value.trim();
       const phone = document.getElementById('rsvp-phone').value.trim();
       const attendance = document.querySelector('input[name="attendance"]:checked').value;
-      const guests = attendance === 'yes' ? document.getElementById('rsvp-guests').value : 0;
+      // Ô "Số lượng người tham dự" có thể không có (bản nhà gái đã bỏ) => không được để lỗi null
+      const guestsSelect = document.getElementById('rsvp-guests');
+      const guests = attendance === 'yes' ? (guestsSelect ? guestsSelect.value : 1) : 0;
       const note = document.getElementById('rsvp-note').value.trim();
 
       if (!name || !phone) {
