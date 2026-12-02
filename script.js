@@ -10,9 +10,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
 
   // localStorage có thể bị chặn (chế độ ẩn danh, trình duyệt trong Zalo/Messenger) hoặc chứa dữ liệu hỏng
-  // => luôn bọc try/catch để không làm sập toàn bộ script
+  // => luôn bọc try/catch để không làm sập toàn bộ script; bị chặn thì giữ tạm trong bộ nhớ trang (mất khi đóng trang)
+  const memoryStore = {};
   const safeStorage = {
     get(key, fallback) {
+      if (Object.prototype.hasOwnProperty.call(memoryStore, key)) return JSON.parse(memoryStore[key]);
       try {
         const raw = window.localStorage.getItem(key);
         return raw === null ? fallback : JSON.parse(raw);
@@ -21,9 +23,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     },
     set(key, value) {
+      const raw = JSON.stringify(value);
       try {
-        window.localStorage.setItem(key, JSON.stringify(value));
-      } catch (e) { /* bỏ qua */ }
+        window.localStorage.setItem(key, raw);
+        delete memoryStore[key];
+      } catch (e) {
+        memoryStore[key] = raw;
+      }
     }
   };
 
@@ -76,6 +82,143 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.title = `Kính mời ${guestName} | ${document.title}`;
   }
+
+  // ==========================================
+  // 0.07. ĐỒNG BỘ DỮ LIỆU CHUNG QUA MÁY CHỦ (lời chúc, thả tim, quà mừng, RSVP)
+  // Mọi link của cùng 1 bên dùng chung 1 kho dữ liệu trên Vercel (/api/*); nhà trai và nhà gái
+  // tách riêng hoàn toàn theo <body data-side>. Máy chủ lỗi hoặc chưa cấu hình => thiệp vẫn chạy,
+  // lời chúc / RSVP tạm giữ trên máy khách và tự gửi lại ở lần mở thiệp sau.
+  // ==========================================
+  const pageSide = document.body.getAttribute('data-side') === 'nha-gai' ? 'nha-gai' : 'nha-trai';
+  // Trên Vercel gọi cùng tên miền; GitHub Pages / mở file trên máy thì gọi về bản Vercel chính thức
+  const API_BASE = /\.vercel\.app$/i.test(window.location.hostname) ? '' : 'https://thangtrangwedding.vercel.app';
+  const canSync = typeof window.fetch === 'function';
+  // Dữ liệu chung tải từ máy chủ (null = chưa tải được)
+  let sharedCounts = null;
+  let sharedWishes = null;
+
+  function randomId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+
+  // Mã ngẫu nhiên của máy khách để trang admin gộp các lượt tim / quà của cùng 1 người
+  const visitorId = (function () {
+    let id = safeStorage.get('wedding_vid', '');
+    if (typeof id !== 'string' || !/^[a-z0-9]{8,40}$/.test(id)) {
+      id = randomId();
+      safeStorage.set('wedding_vid', id);
+    }
+    return id;
+  })();
+
+  function visitorName() {
+    const saved = safeStorage.get('wedding_visitor_name', '');
+    return (typeof saved === 'string' && saved) || guestName || '';
+  }
+
+  function rememberVisitorName(name) {
+    if (name) safeStorage.set('wedding_visitor_name', String(name).slice(0, 60));
+  }
+
+  function apiRequest(path, options) {
+    if (!canSync) return Promise.reject(new Error('no_fetch'));
+    return fetch(API_BASE + '/api/' + path, options).then(res =>
+      res.json().catch(() => ({})).then(data => {
+        if (!res.ok || !data.ok) {
+          const err = new Error(data.error || ('http_' + res.status));
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      })
+    );
+  }
+
+  function apiGet(path) {
+    return apiRequest(path, { cache: 'no-store' });
+  }
+
+  // Gửi dạng text/plain để là "simple request" (không cần preflight CORS khi gọi từ GitHub Pages)
+  function apiPost(path, payload, keepalive) {
+    return apiRequest(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(payload),
+      keepalive: !!keepalive,
+      cache: 'no-store'
+    });
+  }
+
+  // --- Ghi nhận tương tác (gom các lần bấm liên tiếp, gửi sau 1.5s) ---
+  const trackQueue = [];
+  let trackTimer = null;
+  // Số tim chưa được máy chủ xác nhận, cộng vào số hiển thị để khách thấy ngay
+  const pendingCounts = { likes: 0, heart_groom: 0, heart_bride: 0 };
+
+  function pendingField(ev) {
+    if (ev.type === 'like') return 'likes';
+    if ((ev.type === 'heart' || ev.type === 'unheart') && ev.detail) return 'heart_' + ev.detail;
+    return null;
+  }
+
+  function applyPending(events, sign) {
+    events.forEach(ev => {
+      const field = pendingField(ev);
+      if (field) pendingCounts[field] += sign * (ev.type === 'unheart' ? -ev.n : ev.n);
+    });
+  }
+
+  function track(type, detail, n) {
+    const ev = { type, detail: detail || '', n: n || 1 };
+    const last = trackQueue[trackQueue.length - 1];
+    if (last && last.type === ev.type && last.detail === ev.detail && last.n + ev.n <= 50) {
+      last.n += ev.n;
+    } else {
+      trackQueue.push(ev);
+    }
+    applyPending([ev], 1);
+    clearTimeout(trackTimer);
+    trackTimer = setTimeout(flushTrack, 1500);
+  }
+
+  function flushTrack(pageHiding) {
+    clearTimeout(trackTimer);
+    trackTimer = null;
+    if (!trackQueue.length || !canSync) return;
+    const events = trackQueue.splice(0, trackQueue.length);
+    const payload = { side: pageSide, vid: visitorId, name: visitorName(), moi: guestName, events };
+
+    if (pageHiding === true && navigator.sendBeacon) {
+      try {
+        const blob = new Blob([JSON.stringify(payload)], { type: 'text/plain;charset=UTF-8' });
+        if (navigator.sendBeacon(API_BASE + '/api/event', blob)) {
+          applyPending(events, -1);
+          return;
+        }
+      } catch (e) { /* dùng fetch bên dưới */ }
+    }
+    const changesCounts = events.some(pendingField);
+    const settle = () => {
+      // Có đổi số tim => tải lại số mới nhất rồi mới bỏ phần "đang chờ", để số hiển thị không bị hụt
+      if (changesCounts) refreshSharedState(() => applyPending(events, -1));
+      else applyPending(events, -1);
+    };
+    apiPost('event', payload, true).then(settle, settle);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushTrack(true);
+  });
+  window.addEventListener('pagehide', () => flushTrack(true));
+
+  // Mỗi lần mở thiệp (mỗi phiên trình duyệt) ghi 1 lượt xem để admin biết khách nào đã mở link
+  (function trackVisit() {
+    try {
+      if (window.sessionStorage.getItem('wedding_visit_' + pageSide)) return;
+      window.sessionStorage.setItem('wedding_visit_' + pageSide, '1');
+    } catch (e) { /* vẫn ghi nhận */ }
+    track('visit');
+  })();
 
   // ==========================================
   // 0.1. HIỆN PHONG BÌ TRỌN VẸN KHI ẢNH & FONT ĐÃ SẴN SÀNG
@@ -940,6 +1083,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 6. QUICK COPY BANK ACCOUNT NUMBER & 3D GIFT BOX INTERACTION
   // ==========================================
   window.copyAccount = function(accountNumber, ownerLabel) {
+    track('copy_stk', /dâu/i.test(ownerLabel || '') ? 'bride' : 'groom');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(accountNumber).then(() => {
         window.showToast(`Đã sao chép STK ${ownerLabel} (${accountNumber}) thành công!`);
@@ -962,18 +1106,51 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Tương tác thả tim hồ sơ cô dâu & chú rể
-  window.reactProfileHeart = function(btn) {
-    if (!btn) return;
+  // Số hiển thị = số có sẵn trong HTML + tổng tim thật của mọi khách (lấy từ máy chủ)
+  const LOVED_KEY = 'wedding_loved_' + pageSide;
+  const lovedState = (function () {
+    const stored = safeStorage.get(LOVED_KEY, {});
+    return stored && typeof stored === 'object' ? stored : {};
+  })();
+  const profileHeartBtns = Array.from(document.querySelectorAll('.cl-profile-heart-btn'));
+
+  function profileOwner(btn) {
+    return /dâu/i.test(btn.getAttribute('title') || '') ? 'bride' : 'groom';
+  }
+
+  profileHeartBtns.forEach(btn => {
     const numEl = btn.querySelector('.cl-heart-num');
     if (!numEl) return;
-    let count = parseInt(numEl.innerText, 10) || 0;
+    btn.dataset.base = String(parseInt(numEl.textContent, 10) || 0);
+    if (lovedState[profileOwner(btn)]) btn.classList.add('is-loved');
+  });
+
+  function renderProfileHearts() {
+    profileHeartBtns.forEach(btn => {
+      const numEl = btn.querySelector('.cl-heart-num');
+      if (!numEl) return;
+      const owner = profileOwner(btn);
+      const base = parseInt(btn.dataset.base, 10) || 0;
+      // Chưa tải được dữ liệu máy chủ => chỉ tính tim của chính máy này
+      const real = sharedCounts
+        ? (sharedCounts['heart_' + owner] || 0) + pendingCounts['heart_' + owner]
+        : (lovedState[owner] ? 1 : 0);
+      numEl.textContent = Math.max(base, base + real);
+    });
+  }
+
+  window.reactProfileHeart = function(btn) {
+    if (!btn) return;
+    const owner = profileOwner(btn);
 
     if (btn.classList.contains('is-loved')) {
       btn.classList.remove('is-loved');
-      count = Math.max(0, count - 1);
+      lovedState[owner] = false;
+      track('unheart', owner);
     } else {
       btn.classList.add('is-loved');
-      count += 1;
+      lovedState[owner] = true;
+      track('heart', owner);
       if (navigator.vibrate) {
         try { navigator.vibrate(25); } catch (e) {}
       }
@@ -981,7 +1158,8 @@ document.addEventListener('DOMContentLoaded', () => {
         window.showToast("Cảm ơn bạn đã thả tim chúc phúc! ❤️");
       }
     }
-    numEl.innerText = count;
+    safeStorage.set(LOVED_KEY, lovedState);
+    renderProfileHearts();
   };
 
   // --- LOGIC HỘP QUÀ TƯƠNG TÁC TỰ NHIÊN MỞ RA VIEW QR NGÂN HÀNG (ZERO-JUMP LAYOUT) ---
@@ -996,6 +1174,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (giftViewport.classList.contains('is-opened')) return;
 
     isGiftBoxOpening = true;
+    track('gift_open');
 
     // Haptic feedback nhẹ trên thiết bị di động
     if (navigator.vibrate) {
@@ -1041,6 +1220,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Khách bấm phóng to mã QR (thường để quét / lưu ảnh chuyển khoản)
+  document.querySelectorAll('.cl-gift-qr').forEach(qr => {
+    qr.addEventListener('click', () => {
+      track('qr_view', qr.closest('.card-bride') ? 'bride' : 'groom');
+    });
+  });
+
 
   // ==========================================
   // 7. RSVP FORM SUBMISSION (localStorage)
@@ -1082,20 +1268,19 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      const rsvpData = {
-        id: Date.now(),
+      rememberVisitorName(name);
+      const outbox = getRsvpOutbox();
+      outbox.push({
+        cid: randomId(),
         name: name,
-        phone: phone || 'Không có',
-        attendance: attendance === 'yes' ? 'Tham gia' : 'Không tham gia',
+        phone: phone,
+        attendance: attendance,
         guests: guests,
-        note: note || 'Không có',
-        time: new Date().toLocaleString('vi-VN')
-      };
-
-      const storedRsvp = safeStorage.get('wedding_rsvp_list', []);
-      const existingRsvpList = Array.isArray(storedRsvp) ? storedRsvp : [];
-      existingRsvpList.push(rsvpData);
-      safeStorage.set('wedding_rsvp_list', existingRsvpList);
+        note: note,
+        ts: Date.now()
+      });
+      safeStorage.set(RSVP_OUTBOX_KEY, outbox);
+      syncRsvpOutbox();
 
       if (attendance === 'yes') {
         window.showToast(`Cảm ơn ${name}! Cô dâu & Chú rể rất vui được đón tiếp bạn.`);
@@ -1104,11 +1289,59 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (note) {
-        addGuestbookEntry(name, note);
+        addGuestbookEntry(name, note, 'rsvp');
       }
 
       rsvpForm.reset();
     });
+  }
+
+  // RSVP chờ gửi lên máy chủ (mạng lỗi thì giữ lại, lần mở thiệp sau gửi tiếp)
+  const RSVP_OUTBOX_KEY = 'wedding_rsvp_outbox_' + pageSide;
+
+  function getRsvpOutbox() {
+    const stored = safeStorage.get(RSVP_OUTBOX_KEY, []);
+    return Array.isArray(stored) ? stored : [];
+  }
+
+  // Chuyển RSVP kiểu cũ (chỉ lưu trên máy khách, trước khi có máy chủ) vào hàng chờ gửi
+  (function migrateOldRsvp() {
+    const old = safeStorage.get('wedding_rsvp_list', null);
+    if (!Array.isArray(old) || !old.length) return;
+    const outbox = getRsvpOutbox();
+    old.forEach(item => {
+      if (!item || !item.name) return;
+      outbox.push({
+        cid: 'old' + String(item.id || '').replace(/\D/g, '').slice(0, 20),
+        name: item.name,
+        phone: item.phone && item.phone !== 'Không có' ? item.phone : '',
+        attendance: item.attendance === 'Tham gia' ? 'yes' : 'no',
+        guests: item.guests,
+        note: item.note && item.note !== 'Không có' ? item.note : '',
+        ts: Number(item.id) || Date.now()
+      });
+    });
+    safeStorage.set(RSVP_OUTBOX_KEY, outbox);
+    try { window.localStorage.removeItem('wedding_rsvp_list'); } catch (e) { /* bỏ qua */ }
+  })();
+
+  let rsvpSyncing = false;
+  function syncRsvpOutbox() {
+    if (rsvpSyncing || !canSync) return;
+    const next = getRsvpOutbox()[0];
+    if (!next) return;
+    rsvpSyncing = true;
+    const done = () => {
+      safeStorage.set(RSVP_OUTBOX_KEY, getRsvpOutbox().filter(item => item.cid !== next.cid));
+      rsvpSyncing = false;
+      syncRsvpOutbox();
+    };
+    apiPost('rsvp', Object.assign({ side: pageSide, vid: visitorId, moi: guestName }, next))
+      .then(done, err => {
+        // Dữ liệu không hợp lệ thì bỏ; lỗi mạng / máy chủ thì giữ lại để gửi sau
+        if (err && err.status === 400) return done();
+        rsvpSyncing = false;
+      });
   }
 
 
@@ -1167,34 +1400,79 @@ document.addEventListener('DOMContentLoaded', () => {
     ]
   };
 
-  const wishesSide = DEFAULT_WISHES[document.body.getAttribute('data-side')]
-    ? document.body.getAttribute('data-side')
-    : 'nha-trai';
-  const defaultWishes = DEFAULT_WISHES[wishesSide];
-  // Mỗi bên một khoá riêng và chỉ lưu lời chúc khách tự gửi (không lưu kèm lời chúc mẫu),
-  // để khi sửa lời chúc mẫu thì mọi khách đều thấy bản mới; nhà trai/nhà gái không lẫn sang nhau.
-  const WISHES_STORAGE_KEY = 'wedding_wishes_' + wishesSide + '_v2';
+  const defaultWishes = DEFAULT_WISHES[pageSide];
+  // Lời chúc khách gửi được lưu trên máy chủ, riêng cho từng bên (nhà trai / nhà gái không lẫn nhau),
+  // nên mọi link mời của cùng 1 bên đều thấy chung. Khoá dưới đây là hàng chờ trên máy khách:
+  // lời chúc chưa gửi được (mất mạng, máy chủ lỗi) và lời chúc kiểu cũ trước khi có máy chủ.
+  const WISHES_STORAGE_KEY = 'wedding_wishes_' + pageSide + '_v2';
 
   // Xoá dữ liệu lời chúc kiểu cũ (từng lưu kèm 3 lời chúc mẫu cũ)
   try { window.localStorage.removeItem('wedding_wishes'); } catch (e) { /* bỏ qua */ }
 
-  function getUserWishes() {
-    const stored = safeStorage.get(WISHES_STORAGE_KEY, []);
-    return Array.isArray(stored) ? stored : [];
+  // Giờ Việt Nam dạng "13:05 29/11/2026" giống lời chúc mẫu
+  function formatWishTime(ts) {
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    const pad = n => String(n).padStart(2, '0');
+    try {
+      const parts = {};
+      new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Ho_Chi_Minh', hour12: false, hourCycle: 'h23',
+        hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric'
+      }).formatToParts(d).forEach(p => { parts[p.type] = p.value; });
+      const hour = parts.hour === '24' ? '00' : parts.hour;
+      return `${hour}:${parts.minute} ${parts.day}/${parts.month}/${parts.year}`;
+    } catch (e) {
+      return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+    }
   }
 
-  function getWishes() {
-    return defaultWishes.concat(getUserWishes());
+  // Đọc lại thời điểm từ chuỗi giờ kiểu cũ ("13:05 29/11/2026" hoặc "29/11/2026, 13:05")
+  function parseOldWishTime(text) {
+    const s = String(text || '');
+    const date = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    const time = s.match(/(\d{1,2}):(\d{2})/);
+    if (!date) return Date.now();
+    const d = new Date(+date[3], +date[2] - 1, +date[1], time ? +time[1] : 12, time ? +time[2] : 0);
+    return isNaN(d.getTime()) ? Date.now() : d.getTime();
+  }
+
+  // Mã cố định theo nội dung để lời chúc cũ gửi lại nhiều lần cũng không bị trùng trên máy chủ
+  function contentId(str) {
+    let h = 5381;
+    for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+    return 'old' + h.toString(36);
+  }
+
+  function getWishOutbox() {
+    const stored = safeStorage.get(WISHES_STORAGE_KEY, []);
+    if (!Array.isArray(stored)) return [];
+    let changed = false;
+    const list = stored.filter(w => w && w.name && w.text).map(w => {
+      if (w.cid) return w;
+      changed = true;
+      return { cid: contentId(w.name + '|' + w.text + '|' + w.time), name: w.name, text: w.text, ts: parseOldWishTime(w.time), src: 'guestbook' };
+    });
+    if (changed) safeStorage.set(WISHES_STORAGE_KEY, list);
+    return list;
   }
 
   function loadWishes() {
     if (!guestbookMessages) return;
-    const wishes = getWishes();
+    const serverList = sharedWishes || [];
+    const serverIds = {};
+    serverList.forEach(w => { serverIds[w.id] = true; });
+
+    // Mới nhất trên cùng: lời chúc đang gửi -> lời chúc thật trên máy chủ -> lời chúc mẫu
+    const pending = getWishOutbox().filter(w => !serverIds[w.cid]).sort((a, b) => b.ts - a.ts);
+    const wishes = pending
+      .map(w => ({ name: w.name, text: w.text, time: formatWishTime(w.ts) }))
+      .concat(serverList.map(w => ({ name: w.name, text: w.text, time: formatWishTime(w.ts) })))
+      .concat(defaultWishes.slice().reverse());
+
     // Dựng toàn bộ danh sách trong bộ nhớ rồi chèn 1 lần (tránh reflow nhiều lần)
     const fragment = document.createDocumentFragment();
-
-    wishes.slice().reverse().forEach(wish => {
-      if (!wish) return;
+    wishes.forEach(wish => {
       const item = document.createElement('div');
       item.className = 'wish-item-bubble';
       item.innerHTML = `
@@ -1211,19 +1489,41 @@ document.addEventListener('DOMContentLoaded', () => {
     guestbookMessages.appendChild(fragment);
   }
 
-  function addGuestbookEntry(name, text) {
-    const wishes = getUserWishes();
-    const newEntry = {
-      name: name,
-      text: text,
-      time: new Date().toLocaleString('vi-VN', {
-        day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit'
-      })
+  // Gửi lần lượt các lời chúc trong hàng chờ lên máy chủ
+  let wishSyncing = false;
+  function syncWishOutbox() {
+    if (wishSyncing || !canSync) return;
+    const next = getWishOutbox()[0];
+    if (!next) return;
+    wishSyncing = true;
+    const removeFromOutbox = () => {
+      safeStorage.set(WISHES_STORAGE_KEY, getWishOutbox().filter(w => w.cid !== next.cid));
     };
-    wishes.push(newEntry);
-    safeStorage.set(WISHES_STORAGE_KEY, wishes);
+    apiPost('wish', {
+      side: pageSide, cid: next.cid, name: next.name, text: next.text, ts: next.ts,
+      src: next.src, vid: visitorId, moi: guestName
+    }).then(data => {
+      removeFromOutbox();
+      if (sharedWishes && data.wish && !sharedWishes.some(w => w.id === data.wish.id)) {
+        sharedWishes.unshift(data.wish);
+        sharedWishes.sort((a, b) => b.ts - a.ts);
+      }
+      wishSyncing = false;
+      loadWishes();
+      syncWishOutbox();
+    }, err => {
+      if (err && err.status === 400) removeFromOutbox(); // dữ liệu không hợp lệ => bỏ
+      wishSyncing = false;
+    });
+  }
+
+  function addGuestbookEntry(name, text, src) {
+    rememberVisitorName(name);
+    const outbox = getWishOutbox();
+    outbox.push({ cid: randomId(), name: name, text: text, ts: Date.now(), src: src || 'guestbook' });
+    safeStorage.set(WISHES_STORAGE_KEY, outbox);
     loadWishes();
+    syncWishOutbox();
   }
 
   if (guestbookForm) {
@@ -1340,27 +1640,81 @@ document.addEventListener('DOMContentLoaded', () => {
   if (floatBurstHearts) {
     floatBurstHearts.addEventListener('click', () => {
       triggerHeartsBurst(16);
+      track('burst');
       window.showToast("Cảm ơn tình cảm yêu thương của bạn! 💖");
     });
   }
 
-  // Nút like tăng dần
-  let currentLikes = parseInt(safeStorage.get('wedding_likes_count', 222), 10);
-  if (!Number.isFinite(currentLikes)) currentLikes = 222;
-  if (likeCounter) {
-    likeCounter.innerText = currentLikes;
+  // Nút like: số hiển thị = số có sẵn trong HTML + tổng lượt thả tim thật của mọi khách bên này
+  const BASE_LIKES = likeCounter ? (parseInt(likeCounter.textContent, 10) || 0) : 0;
+  let localLikes = 0; // lượt bấm của máy này, dùng khi chưa tải được dữ liệu máy chủ
+  let shownLikes = BASE_LIKES;
+
+  function renderLikes() {
+    if (!likeCounter) return;
+    const total = sharedCounts
+      ? BASE_LIKES + (sharedCounts.likes || 0) + pendingCounts.likes
+      : BASE_LIKES + localLikes;
+    // Lượt thích chỉ tăng => không cho số nhảy lùi khi dữ liệu máy chủ về chậm hơn lượt bấm
+    shownLikes = Math.max(shownLikes, total);
+    likeCounter.textContent = shownLikes;
   }
 
   if (floatLikeBtn) {
     floatLikeBtn.addEventListener('click', () => {
-      currentLikes += 1;
-      safeStorage.set('wedding_likes_count', String(currentLikes));
-      if (likeCounter) likeCounter.innerText = currentLikes;
+      localLikes += 1;
+      track('like');
+      renderLikes();
       floatLikeBtn.classList.add('liked');
       triggerHeartsBurst(6);
     });
   }
 
+  // ==========================================
+  // 10. TẢI DỮ LIỆU CHUNG TỪ MÁY CHỦ & TỰ CẬP NHẬT
+  // (lời chúc mới của khách khác hiện lên sau tối đa ~30 giây)
+  // ==========================================
+  let stateLoading = false;
+  let stateCallbacks = [];
+  function refreshSharedState(afterLoad) {
+    if (afterLoad) stateCallbacks.push(afterLoad);
+    if (stateLoading) return; // đang tải => chạy callback ở lượt tải kế tiếp
+    if (!canSync) {
+      stateCallbacks.splice(0).forEach(fn => fn());
+      return;
+    }
+    stateLoading = true;
+    const callbacks = stateCallbacks.splice(0);
+    apiGet('state?side=' + pageSide).then(data => {
+      sharedWishes = Array.isArray(data.wishes) ? data.wishes : [];
+      sharedCounts = data.counts || {};
+    }).catch(() => { /* giữ nguyên dữ liệu đang hiển thị */ }).then(() => {
+      stateLoading = false;
+      callbacks.forEach(fn => fn());
+      loadWishes();
+      renderLikes();
+      renderProfileHearts();
+      if (stateCallbacks.length) refreshSharedState();
+    });
+  }
+
   loadWishes();
+  renderLikes();
+  renderProfileHearts();
+  refreshSharedState();
+  syncWishOutbox();
+  syncRsvpOutbox();
+
+  setInterval(() => {
+    if (document.visibilityState === 'visible') refreshSharedState();
+  }, 30000);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      refreshSharedState();
+      syncWishOutbox();
+      syncRsvpOutbox();
+    }
+  });
 
 });

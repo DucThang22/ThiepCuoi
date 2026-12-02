@@ -67,9 +67,23 @@ Tìm đến khu vực mừng cưới ở cuối trang, thay đổi Số tài kho
   - Sửa `STK:999988887777-Vietcombank-TranKhanhLinh` thành thông tin của cô dâu.
   *(Hoặc bạn có thể tự xuất ảnh QR của ngân hàng mình, lưu vào thư mục `assets/images/` rồi trỏ đường dẫn ảnh tới đó).*
 
-### 5. Quản lý danh sách khách xác nhận tham dự (RSVP)
-- Để xem danh sách khách mời đã điền form RSVP trên thiệp mời, bạn chỉ cần mở file **`admin.html`** trên trình duyệt (hoặc chạy qua Live Server).
-- Giao diện Admin cho phép bạn lọc danh sách khách, tìm kiếm và đặc biệt là nút **Xuất File CSV** để tải file danh sách khách mời về máy tính, mở bằng Excel vô cùng tiện lợi.
+### 5. Lời chúc dùng chung & trang quản trị (`/admin`)
+Lời chúc, thả tim, mở hộp quà / sao chép STK / xem QR, lượt mở thiệp và RSVP được lưu trên máy chủ
+(Vercel Functions trong thư mục `api/` + cơ sở dữ liệu Upstash Redis miễn phí), nên **mọi link mời của cùng một bên
+đều thấy chung lời chúc**. Nhà trai và nhà gái lưu tách riêng (theo `<body data-side>`), không bao giờ hiện lẫn.
+
+**Bật máy chủ (làm 1 lần trên vercel.com, project `thangtrangwedding`):**
+1. **Storage** → **Create Database** → **Upstash for Redis** (gói Free) → **Connect Project**, chọn đủ các môi trường.
+   Vercel tự thêm biến `KV_REST_API_URL`, `KV_REST_API_TOKEN`.
+2. **Settings** → **Environment Variables** → thêm `ADMIN_PASSWORD` = mật khẩu trang quản trị.
+3. **Deployments** → **Redeploy** bản mới nhất của `main`.
+
+Chưa làm các bước trên thì thiệp vẫn chạy như cũ (lời chúc tạm lưu trên máy khách, tự gửi lên khi máy chủ sẵn sàng).
+
+**Trang quản trị:** `https://thangtrangwedding.vercel.app/admin` → nhập `ADMIN_PASSWORD`.
+Xem theo từng bên: lời chúc (xoá được lời chúc spam), ai đã thả tim, ai quan tâm quà mừng, khách nào đã mở link (`?moi=`),
+danh sách RSVP, nhật ký hoạt động; tự cập nhật mỗi 30 giây; nút **Xuất CSV** mở bằng Excel.
+Lưu ý: thiệp chỉ biết khách đã mở hộp quà / sao chép STK / phóng to QR, không biết khách có chuyển khoản thật hay không.
 
 ---
 

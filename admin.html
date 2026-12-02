@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Quản trị thiệp cưới | Đức Thắng &amp; Kiều Trang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --wine: #8a1c2b;
+      --wine-soft: #f6e8ea;
+      --gold: #b8924a;
+      --ink: #2b2326;
+      --muted: #7a6d71;
+      --line: #ece4e6;
+      --bg: #faf6f4;
+      --card: #ffffff;
+      --groom: #2f5d8a;
+      --bride: #b03a5b;
+      --ok: #2e7d4f;
+      --warn: #b26a00;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    h1, h2 { font-family: 'Playfair Display', Georgia, serif; margin: 0; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+
+    /* ---------- Đăng nhập ---------- */
+    .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    .login-card {
+      width: 100%; max-width: 380px; background: var(--card); border-radius: 20px;
+      padding: 32px 28px; box-shadow: 0 10px 40px rgba(138, 28, 43, .08); border: 1px solid var(--line);
+      text-align: center;
+    }
+    .login-card .rings { font-size: 32px; color: var(--wine); }
+    .login-card h1 { font-size: 24px; color: var(--wine); margin: 8px 0 4px; }
+    .login-card p { color: var(--muted); margin: 0 0 20px; }
+    .field { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .field:focus { outline: 2px solid var(--wine-soft); border-color: var(--wine); }
+    .btn {
+      border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 600;
+      background: var(--wine); color: #fff; transition: opacity .15s;
+    }
+    .btn:hover { opacity: .9; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    .btn-ghost:hover { background: #fff; }
+    .btn-block { width: 100%; padding: 12px; margin-top: 12px; }
+    .remember { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 12px; color: var(--muted); }
+    .msg { margin-top: 14px; padding: 10px 12px; border-radius: 10px; text-align: left; font-size: 13px; }
+    .msg-error { background: #fdecee; color: var(--wine); }
+    .msg-info { background: #fff6e5; color: #6b4a00; }
+    .msg ol { margin: 6px 0 0; padding-left: 18px; }
+
+    /* ---------- Bố cục chính ---------- */
+    .topbar {
+      position: sticky; top: 0; z-index: 10; background: rgba(250, 246, 244, .92);
+      backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1180px; margin: 0 auto; padding: 12px 16px;
+      display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+    }
+    .brand { display: flex; flex-direction: column; margin-right: auto; }
+    .brand h1 { font-size: 20px; color: var(--wine); }
+    .brand span { color: var(--muted); font-size: 12px; }
+    .segmented { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+    .segmented button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; color: var(--muted); font-weight: 600; }
+    .segmented button.active { background: var(--wine); color: #fff; }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+    .updated { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+    main { max-width: 1180px; margin: 0 auto; padding: 18px 16px 60px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .stat {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 14px 16px; cursor: pointer; transition: border-color .15s, transform .15s;
+    }
+    .stat:hover { border-color: var(--wine); transform: translateY(-1px); }
+    .stat .label { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .stat .value { font-size: 28px; font-weight: 700; color: var(--ink); line-height: 1.2; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .stat .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+    .tabs { display: flex; gap: 4px; margin: 22px 0 12px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs button {
+      border: 0; background: none; padding: 10px 14px; font-weight: 600; color: var(--muted);
+      border-bottom: 2px solid transparent; white-space: nowrap;
+    }
+    .tabs button.active { color: var(--wine); border-bottom-color: var(--wine); }
+    .tabs .count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: var(--wine-soft); color: var(--wine); font-size: 11px; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+    .toolbar .field { max-width: 320px; padding: 9px 12px; }
+    .toolbar .spacer { flex: 1; }
+    .note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: #fcf9f8; color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.time { white-space: nowrap; color: var(--muted); font-size: 13px; }
+    .zero { color: #c9bfc2; }
+    .person { font-weight: 600; }
+    .person small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+
+    .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .badge-nha-trai { background: #e7eff7; color: var(--groom); }
+    .badge-nha-gai { background: #f9e7ec; color: var(--bride); }
+    .badge-yes { background: #e5f3ea; color: var(--ok); }
+    .badge-no { background: #f1eeee; color: var(--muted); }
+    .badge-src { background: #fff3dc; color: var(--warn); }
+
+    .wish-list { display: grid; gap: 10px; }
+    .wish {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px;
+      display: grid; grid-template-columns: 1fr auto; gap: 6px 12px;
+    }
+    .wish-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+    .wish-name { font-weight: 700; }
+    .wish-meta { color: var(--muted); font-size: 12px; }
+    .wish-text { grid-column: 1 / -1; margin: 0; white-space: pre-wrap; word-break: break-word; }
+    .icon-btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 4px 10px; color: var(--muted); font-size: 12px; }
+    .icon-btn:hover { color: var(--wine); border-color: var(--wine); }
+
+    .empty { padding: 36px 16px; text-align: center; color: var(--muted); }
+    .event-type { font-weight: 600; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18); z-index: 50;
+    }
+
+    @media (max-width: 640px) {
+      .topbar { position: static; }
+      .brand h1 { font-size: 18px; }
+      .stat .value { font-size: 24px; }
+      .top-actions { width: 100%; justify-content: space-between; }
+      .toolbar .field { max-width: none; flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ĐĂNG NHẬP -->
+  <div class="login-wrap" id="login-view">
+    <form class="login-card" id="login-form" autocomplete="on">
+      <div class="rings">&#10084;</div>
+      <h1>Quản trị thiệp cưới</h1>
+      <p>Đức Thắng &amp; Kiều Trang · 20.12.2026</p>
+      <input class="field" type="password" id="password" placeholder="Mật khẩu quản trị" autocomplete="current-password" required>
+      <label class="remember"><input type="checkbox" id="remember"> Ghi nhớ trên máy này</label>
+      <button class="btn btn-block" type="submit" id="login-btn">Vào trang quản trị</button>
+      <div id="login-msg"></div>
+    </form>
+  </div>
+
+  <!-- TRANG QUẢN TRỊ -->
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <h1>Theo dõi thiệp cưới</h1>
+          <span>Lời chúc, thả tim, quà mừng &amp; xác nhận tham dự của khách</span>
+        </div>
+        <div class="segmented" id="side-filter" role="tablist" aria-label="Chọn bên">
+          <button type="button" data-side="all" class="active">Cả hai</button>
+          <button type="button" data-side="nha-trai">Nhà trai</button>
+          <button type="button" data-side="nha-gai">Nhà gái</button>
+        </div>
+        <div class="top-actions">
+          <span class="updated" id="updated-at">Đang tải…</span>
+          <button type="button" class="btn btn-ghost" id="refresh-btn">Làm mới</button>
+          <button type="button" class="btn btn-ghost" id="logout-btn">Thoát</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="stats" id="stats"></section>
+
+      <nav class="tabs" id="tabs">
+        <button type="button" data-tab="wishes" class="active">Lời chúc <span class="count" id="c-wishes">0</span></button>
+        <button type="button" data-tab="hearts">Thả tim <span class="count" id="c-hearts">0</span></button>
+        <button type="button" data-tab="gifts">Quà mừng <span class="count" id="c-gifts">0</span></button>
+        <button type="button" data-tab="visits">Khách mở thiệp <span class="count" id="c-visits">0</span></button>
+        <button type="button" data-tab="rsvp">Xác nhận tham dự <span class="count" id="c-rsvp">0</span></button>
+        <button type="button" data-tab="log">Nhật ký</button>
+      </nav>
+
+      <div class="toolbar">
+        <input class="field" type="search" id="search" placeholder="Tìm theo tên khách, lời chúc…">
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" id="export-btn">Xuất CSV (Excel)</button>
+      </div>
+      <p class="note" id="tab-note"></p>
+      <div id="tab-content"></div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Trên Vercel gọi cùng tên miền; mở từ GitHub Pages / máy tính thì gọi về bản Vercel chính thức
+  var API_BASE = /\.vercel\.app$/i.test(location.hostname) ? '' : 'https://thangtrangwedding.vercel.app';
+  var KEY_STORE = 'wedding_admin_key';
+  var SIDE_LABEL = { 'nha-trai': 'Nhà trai', 'nha-gai': 'Nhà gái' };
+  var OWNER_LABEL = { groom: 'chú rể', bride: 'cô dâu' };
+
+  var state = {
+    key: '',
+    data: null,
+    side: 'all',
+    tab: 'wishes',
+    search: '',
+    timer: null
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- Tiện ích ----------
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function fmtTime(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    try {
+      return d.toLocaleString('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit',
+        day: '2-digit', month: '2-digit', year: 'numeric'
+      });
+    } catch (e) {
+      return d.toLocaleString();
+    }
+  }
+
+  function fmtAgo(ts) {
+    var s = Math.round((Date.now() - ts) / 1000);
+    if (s < 60) return 'vừa xong';
+    if (s < 3600) return Math.floor(s / 60) + ' phút trước';
+    if (s < 86400) return Math.floor(s / 3600) + ' giờ trước';
+    return Math.floor(s / 86400) + ' ngày trước';
+  }
+
+  function num(n) {
+    return n ? '<span>' + n + '</span>' : '<span class="zero">0</span>';
+  }
+
+  function sideBadge(side) {
+    return '<span class="badge badge-' + side + '">' + SIDE_LABEL[side] + '</span>';
+  }
+
+  function toast(text) {
+    var el = $('toast');
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function () { el.hidden = true; }, 2600);
+  }
+
+  function getStoredKey() {
+    try { return sessionStorage.getItem(KEY_STORE) || localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; }
+  }
+
+  function storeKey(key, remember) {
+    try {
+      sessionStorage.setItem(KEY_STORE, key);
+      if (remember) localStorage.setItem(KEY_STORE, key);
+    } catch (e) { /* bỏ qua */ }
+  }
+
+  function clearKey() {
+    try { sessionStorage.removeItem(KEY_STORE); localStorage.removeItem(KEY_STORE); } catch (e) { /* bỏ qua */ }
+  }
+
+  function api(method, body) {
+    return fetch(API_BASE + '/api/admin', {
+      method: method,
+      headers: { 'x-admin-key': state.key, 'content-type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store'
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok || !data.ok) {
+          var err = new Error(data.error || ('http_' + res.status));
+          err.code = data.error || ('http_' + res.status);
+          throw err;
+        }
+        return data;
+      });
+    });
+  }
+
+  function errorHtml(code) {
+    if (code === 'unauthorized') return '<div class="msg msg-error">Sai mật khẩu.</div>';
+    if (code === 'locked') return '<div class="msg msg-error">Nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.</div>';
+    if (code === 'no_password' || code === 'not_configured') {
+      return '<div class="msg msg-info"><b>Máy chủ chưa được cấu hình.</b> Trên Vercel (project thangtrangwedding):' +
+        '<ol>' +
+        (code === 'not_configured'
+          ? '<li>Storage → Create Database → <b>Upstash for Redis</b> (gói Free) → Connect Project.</li>'
+          : '') +
+        '<li>Settings → Environment Variables → thêm <b>ADMIN_PASSWORD</b> = mật khẩu bạn muốn.</li>' +
+        '<li>Deployments → Redeploy bản mới nhất.</li></ol></div>';
+    }
+    return '<div class="msg msg-error">Không kết nối được máy chủ (' + esc(code) + '). Kiểm tra mạng rồi thử lại.</div>';
+  }
+
+  // ---------- Gộp dữ liệu theo từng khách ----------
+  // Mỗi máy khách có 1 mã (vid); tên lấy từ lời chúc / RSVP / link mời gần nhất của máy đó
+  function buildModel(data) {
+    var sides = state.side === 'all' ? ['nha-trai', 'nha-gai'] : [state.side];
+    var wishes = [], rsvp = [], events = [], counts = {};
+    var names = {}; // side|vid -> { name, ts }
+    var mois = {};
+
+    function noteName(side, vid, name, ts) {
+      if (!vid || !name) return;
+      var k = side + '|' + vid;
+      if (!names[k] || names[k].ts < ts) names[k] = { name: name, ts: ts };
+    }
+
+    sides.forEach(function (side) {
+      var d = data[side] || { wishes: [], rsvp: [], events: [], counts: {} };
+      d.wishes.forEach(function (w) { wishes.push(Object.assign({ side: side }, w)); noteName(side, w.vid, w.name, w.ts); });
+      d.rsvp.forEach(function (r) { rsvp.push(Object.assign({ side: side }, r)); noteName(side, r.vid, r.name, r.ts); });
+      d.events.forEach(function (e) {
+        events.push(Object.assign({ side: side }, e));
+        if (e.vid && e.moi) mois[side + '|' + e.vid] = e.moi;
+      });
+      Object.keys(d.counts || {}).forEach(function (k) { counts[k] = (counts[k] || 0) + d.counts[k]; });
+    });
+    // Tên khách tự nhập trong sự kiện (đã lưu trên máy khách) cũng dùng làm tên hiển thị
+    events.forEach(function (e) { if (e.name && e.name !== e.moi) noteName(e.side, e.vid, e.name, e.ts - 1e12); });
+
+    function who(side, vid, fallbackName, moi) {
+      var k = side + '|' + vid;
+      var m = moi || mois[k] || '';
+      var n = (names[k] && names[k].name) || fallbackName || m;
+      if (!n) n = 'Khách chưa rõ tên #' + String(vid || '????').slice(-4);
+      return { name: n, moi: m && m !== n ? m : '' };
+    }
+
+    // Gộp sự kiện theo khách
+    var people = {};
+    events.forEach(function (e) {
+      var k = e.side + '|' + (e.vid || ('name:' + (e.name || e.moi || 'anon')));
+      var p = people[k];
+      if (!p) {
+        p = people[k] = {
+          side: e.side, vid: e.vid, n: {}, first: e.ts, last: e.ts,
+          lastHeart: 0, lastGift: 0, lastVisit: 0, fallback: e.name || e.moi, moi: e.moi
+        };
+      }
+      var key = e.type + (e.detail ? '_' + e.detail : '');
+      p.n[key] = (p.n[key] || 0) + (e.n || 1);
+      p.first = Math.min(p.first, e.ts);
+      p.last = Math.max(p.last, e.ts);
+      if (e.type === 'like' || e.type === 'heart' || e.type === 'burst') p.lastHeart = Math.max(p.lastHeart, e.ts);
+      if (e.type === 'gift_open' || e.type === 'copy_stk' || e.type === 'qr_view') p.lastGift = Math.max(p.lastGift, e.ts);
+      if (e.type === 'visit') p.lastVisit = Math.max(p.lastVisit, e.ts);
+    });
+    var list = Object.keys(people).map(function (k) {
+      var p = people[k];
+      var w = who(p.side, p.vid, p.fallback, p.moi);
+      p.name = w.name;
+      p.moiLabel = w.moi;
+      p.hearts = (p.n.like || 0) + (p.n.heart_groom || 0) + (p.n.heart_bride || 0) + (p.n.burst || 0);
+      p.gifts = (p.n.gift_open || 0) + (p.n.copy_stk_groom || 0) + (p.n.copy_stk_bride || 0) + (p.n.qr_view_groom || 0) + (p.n.qr_view_bride || 0);
+      p.visits = p.n.visit || 0;
+      return p;
+    });
+
+    wishes.sort(function (a, b) { return b.ts - a.ts; });
+    rsvp.sort(function (a, b) { return b.ts - a.ts; });
+    events.sort(function (a, b) { return b.ts - a.ts; });
+    events.forEach(function (e) { var w = who(e.side, e.vid, e.name, e.moi); e.who = w.name; e.moiLabel = w.moi; });
+    wishes.forEach(function (x) { x.moiLabel = x.moi && x.moi !== x.name ? x.moi : ''; });
+
+    return {
+      wishes: wishes,
+      rsvp: rsvp,
+      events: events,
+      counts: counts,
+      hearts: list.filter(function (p) { return p.hearts > 0; }).sort(function (a, b) { return b.lastHeart - a.lastHeart; }),
+      gifts: list.filter(function (p) { return p.gifts > 0; }).sort(function (a, b) { return b.lastGift - a.lastGift; }),
+      visits: list.filter(function (p) { return p.visits > 0; }).sort(function (a, b) { return b.lastVisit - a.lastVisit; })
+    };
+  }
+
+  function matches() {
+    var q = state.search.trim().toLowerCase();
+    if (!q) return function () { return true; };
+    return function () {
+      var text = Array.prototype.join.call(arguments, ' ').toLowerCase();
+      return text.indexOf(q) !== -1;
+    };
+  }
+
+  // ---------- Hiển thị ----------
+  function renderStats(m) {
+    var c = m.counts;
+    var hearts = (c.likes || 0) + (c.heart_groom || 0) + (c.heart_bride || 0) + (c.bursts || 0);
+    var going = m.rsvp.filter(function (r) { return r.attending; });
+    var guests = going.reduce(function (s, r) { return s + (r.guests || 1); }, 0);
+    var cards = [
+      { tab: 'visits', label: 'Khách mở thiệp', value: m.visits.length, sub: (c.visits || 0) + ' lượt mở' },
+      { tab: 'wishes', label: 'Lời chúc', value: m.wishes.length, sub: 'từ ' + uniqueCount(m.wishes) + ' người' },
+      { tab: 'hearts', label: 'Thả tim', value: hearts, sub: m.hearts.length + ' người · cô dâu ' + (c.heart_bride || 0) + ' · chú rể ' + (c.heart_groom || 0) },
+      { tab: 'gifts', label: 'Quan tâm quà mừng', value: m.gifts.length, sub: 'mở hộp ' + (c.gift_open || 0) + ' · chép STK ' + ((c.copy_groom || 0) + (c.copy_bride || 0)) + ' · xem QR ' + ((c.qr_groom || 0) + (c.qr_bride || 0)) },
+      { tab: 'rsvp', label: 'Xác nhận tham dự', value: going.length, sub: guests + ' khách đi · ' + (m.rsvp.length - going.length) + ' báo vắng' }
+    ];
+    $('stats').innerHTML = cards.map(function (card) {
+      return '<div class="stat" data-tab="' + card.tab + '"><div class="label">' + card.label + '</div>' +
+        '<div class="value">' + card.value + '</div><div class="sub">' + esc(card.sub) + '</div></div>';
+    }).join('');
+
+    $('c-wishes').textContent = m.wishes.length;
+    $('c-hearts').textContent = m.hearts.length;
+    $('c-gifts').textContent = m.gifts.length;
+    $('c-visits').textContent = m.visits.length;
+    $('c-rsvp').textContent = m.rsvp.length;
+  }
+
+  function uniqueCount(list) {
+    var seen = {};
+    list.forEach(function (x) { seen[x.side + '|' + (x.vid || x.name)] = 1; });
+    return Object.keys(seen).length;
+  }
+
+  function personCell(p) {
+    return '<div class="person">' + esc(p.name) + (p.moiLabel ? '<small>Link mời: ' + esc(p.moiLabel) + '</small>' : '') + '</div>';
+  }
+
+  function table(head, rows, emptyText) {
+    if (!rows.length) return '<div class="panel"><div class="empty">' + emptyText + '</div></div>';
+    return '<div class="panel"><div class="table-wrap"><table><thead><tr>' + head + '</tr></thead><tbody>' +
+      rows.join('') + '</tbody></table></div></div>';
+  }
+
+  var EVENT_LABEL = {
+    visit: function () { return 'Mở thiệp'; },
+    like: function (e) { return 'Thả tim (nút tim)' + (e.n > 1 ? ' ×' + e.n : ''); },
+    burst: function (e) { return 'Bắn tim' + (e.n > 1 ? ' ×' + e.n : ''); },
+    heart: function (e) { return 'Thả tim cho ' + OWNER_LABEL[e.detail]; },
+    gift_open: function () { return 'Mở hộp quà mừng'; },
+    copy_stk: function (e) { return 'Sao chép STK ' + OWNER_LABEL[e.detail]; },
+    qr_view: function (e) { return 'Phóng to mã QR ' + OWNER_LABEL[e.detail]; }
+  };
+
+  var TABS = {
+    wishes: {
+      note: 'Lời chúc khách gửi trên thiệp (không gồm lời chúc mẫu). Mỗi bên chỉ hiển thị lời chúc của bên đó trên thiệp.',
+      rows: function (m) {
+        var ok = matches();
+        return m.wishes.filter(function (w) { return ok(w.name, w.text, w.moi); });
+      },
+      html: function (list) {
+        if (!list.length) return '<div class="panel"><div class="empty">Chưa có lời chúc nào.</div></div>';
+        return '<div class="wish-list">' + list.map(function (w) {
+          return '<div class="wish"><div class="wish-head"><span class="wish-name">' + esc(w.name) + '</span>' +
+            sideBadge(w.side) + (w.src === 'rsvp' ? '<span class="badge badge-src">kèm RSVP</span>' : '') +
+            '<span class="wish-meta">' + fmtTime(w.ts) + (w.moiLabel ? ' · Link mời: ' + esc(w.moiLabel) : '') + '</span></div>' +
+            '<div><button class="icon-btn" data-del="wish" data-side="' + w.side + '" data-id="' + esc(w.id) + '">Xoá</button></div>' +
+            '<p class="wish-text">' + esc(w.text) + '</p></div>';
+        }).join('') + '</div>';
+      },
+      csv: function (list) {
+        return [['Bên', 'Tên', 'Lời chúc', 'Thời gian', 'Link mời', 'Nguồn']].concat(list.map(function (w) {
+          return [SIDE_LABEL[w.side], w.name, w.text, fmtTime(w.ts), w.moi || '', w.src === 'rsvp' ? 'RSVP' : 'Sổ lưu bút'];
+        }));
+      }
+    },
+    hearts: {
+      note: 'Khách đã thả tim: nút tim nổi góc phải, tim ở ảnh cô dâu / chú rể và nút "Bắn tim".',
+      rows: function (m) {
+        var ok = matches();
+        return m.hearts.filter(function (p) { return ok(p.name, p.moiLabel); });
+      },
+      html: function (list) {
+        return table(
+          '<th>Khách</th><th>Bên</th><th class="num">Nút tim</th><th class="num">Tim cô dâu</th><th class="num">Tim chú rể</th><th class="num">Bắn tim</th><th>Lần gần nhất</th>',
+          list.map(function (p) {
+            return '<tr><td>' + personCell(p) + '</td><td>' + sideBadge(p.side) + '</td>' +
+              '<td class="num">' + num(p.n.like) + '</td><td class="num">' + num(p.n.heart_bride) + '</td>' +
+              '<td class="num">' + num(p.n.heart_groom) + '</td><td class="num">' + num(p.n.burst) + '</td>' +
+              '<td class="time">' + fmtTime(p.lastHeart) + '</td></tr>';
+          }), 'Chưa có ai thả tim.');
+      },
+      csv: function (list) {
+        return [['Khách', 'Link mời', 'Bên', 'Nút tim', 'Tim cô dâu', 'Tim chú rể', 'Bắn tim', 'Lần gần nhất']].concat(list.map(function (p) {
+          return [p.name, p.moiLabel, SIDE_LABEL[p.side], p.n.like || 0, p.n.heart_bride || 0, p.n.heart_groom || 0, p.n.burst || 0, fmtTime(p.lastHeart)];
+        }));
+      }
+    },
+    gifts: {
+      note: 'Khách đã mở hộp quà, sao chép số tài khoản hoặc phóng to mã QR. Thiệp không biết được khách có chuyển khoản thật hay không — hãy đối chiếu với lịch sử giao dịch trong app ngân hàng.',
+      rows: function (m) {
+        var ok = matches();
+        return m.gifts.filter(function (p) { return ok(p.name, p.moiLabel); });
+      },
+      html: function (list) {
+        return table(
+          '<th>Khách</th><th>Bên</th><th class="num">Mở hộp quà</th><th class="num">Chép STK chú rể</th><th class="num">Chép STK cô dâu</th><th class="num">Xem QR chú rể</th><th class="num">Xem QR cô dâu</th><th>Lần gần nhất</th>',
+          list.map(function (p) {
+            return '<tr><td>' + personCell(p) + '</td><td>' + sideBadge(p.side) + '</td>' +
+              '<td class="num">' + num(p.n.gift_open) + '</td><td class="num">' + num(p.n.copy_stk_groom) + '</td>' +
+              '<td class="num">' + num(p.n.copy_stk_bride) + '</td><td class="num">' + num(p.n.qr_view_groom) + '</td>' +
+              '<td class="num">' + num(p.n.qr_view_bride) + '</td><td class="time">' + fmtTime(p.lastGift) + '</td></tr>';
+          }), 'Chưa có ai mở phần quà mừng.');
+      },
+      csv: function (list) {
+        return [['Khách', 'Link mời', 'Bên', 'Mở hộp quà', 'Chép STK chú rể', 'Chép STK cô dâu', 'Xem QR chú rể', 'Xem QR cô dâu', 'Lần gần nhất']].concat(list.map(function (p) {
+          return [p.name, p.moiLabel, SIDE_LABEL[p.side], p.n.gift_open || 0, p.n.copy_stk_groom || 0, p.n.copy_stk_bride || 0, p.n.qr_view_groom || 0, p.n.qr_view_bride || 0, fmtTime(p.lastGift)];
+        }));
+      }
+    },
+    visits: {
+      note: 'Mỗi máy khách là 1 dòng. Khách mở link có tên (?moi=…) sẽ hiện tên trong link; khách chưa gửi lời chúc / RSVP và mở link không tên sẽ là "Khách chưa rõ tên".',
+      rows: function (m) {
+        var ok = matches();
+        return m.visits.filter(function (p) { return ok(p.name, p.moiLabel); });
+      },
+      html: function (list) {
+        return table(
+          '<th>Khách</th><th>Bên</th><th class="num">Số lần mở</th><th>Mở lần đầu</th><th>Mở gần nhất</th>',
+          list.map(function (p) {
+            return '<tr><td>' + personCell(p) + '</td><td>' + sideBadge(p.side) + '</td>' +
+              '<td class="num">' + num(p.visits) + '</td><td class="time">' + fmtTime(p.first) + '</td>' +
+              '<td class="time">' + fmtTime(p.lastVisit) + ' · ' + fmtAgo(p.lastVisit) + '</td></tr>';
+          }), 'Chưa có khách nào mở thiệp.');
+      },
+      csv: function (list) {
+        return [['Khách', 'Link mời', 'Bên', 'Số lần mở', 'Mở lần đầu', 'Mở gần nhất']].concat(list.map(function (p) {
+          return [p.name, p.moiLabel, SIDE_LABEL[p.side], p.visits, fmtTime(p.first), fmtTime(p.lastVisit)];
+        }));
+      }
+    },
+    rsvp: {
+      note: 'Khách điền form "Xác nhận tham dự" trên thiệp.',
+      rows: function (m) {
+        var ok = matches();
+        return m.rsvp.filter(function (r) { return ok(r.name, r.phone, r.note, r.moi); });
+      },
+      html: function (list) {
+        return table(
+          '<th>Khách</th><th>Bên</th><th>Tham dự</th><th class="num">Số người</th><th>Điện thoại</th><th>Lời nhắn</th><th>Thời gian</th><th></th>',
+          list.map(function (r) {
+            return '<tr><td>' + personCell({ name: r.name, moiLabel: r.moi && r.moi !== r.name ? r.moi : '' }) + '</td>' +
+              '<td>' + sideBadge(r.side) + '</td>' +
+              '<td>' + (r.attending ? '<span class="badge badge-yes">Tham gia</span>' : '<span class="badge badge-no">Không tham gia</span>') + '</td>' +
+              '<td class="num">' + (r.attending ? (r.guests || 1) : '—') + '</td>' +
+              '<td>' + (r.phone ? '<a href="tel:' + esc(r.phone) + '">' + esc(r.phone) + '</a>' : '—') + '</td>' +
+              '<td style="white-space:pre-wrap;max-width:320px">' + (esc(r.note) || '—') + '</td>' +
+              '<td class="time">' + fmtTime(r.ts) + '</td>' +
+              '<td><button class="icon-btn" data-del="rsvp" data-side="' + r.side + '" data-id="' + esc(r.id) + '">Xoá</button></td></tr>';
+          }), 'Chưa có ai xác nhận tham dự.');
+      },
+      csv: function (list) {
+        return [['Bên', 'Tên', 'Tham dự', 'Số người', 'Điện thoại', 'Lời nhắn', 'Thời gian', 'Link mời']].concat(list.map(function (r) {
+          return [SIDE_LABEL[r.side], r.name, r.attending ? 'Tham gia' : 'Không tham gia', r.attending ? (r.guests || 1) : 0, r.phone || '', r.note || '', fmtTime(r.ts), r.moi || ''];
+        }));
+      }
+    },
+    log: {
+      note: 'Toàn bộ tương tác theo thời gian (mới nhất trên cùng, hiển thị tối đa 500 dòng — xuất CSV để xem đủ).',
+      rows: function (m) {
+        var ok = matches();
+        return m.events.filter(function (e) { return ok(e.who, e.moiLabel, e.type); });
+      },
+      html: function (list) {
+        return table(
+          '<th>Thời gian</th><th>Khách</th><th>Bên</th><th>Hoạt động</th>',
+          list.slice(0, 500).map(function (e) {
+            var label = EVENT_LABEL[e.type] ? EVENT_LABEL[e.type](e) : e.type;
+            return '<tr><td class="time">' + fmtTime(e.ts) + '</td><td>' + personCell({ name: e.who, moiLabel: e.moiLabel }) + '</td>' +
+              '<td>' + sideBadge(e.side) + '</td><td class="event-type">' + esc(label) + '</td></tr>';
+          }), 'Chưa có hoạt động nào.');
+      },
+      csv: function (list) {
+        return [['Thời gian', 'Khách', 'Link mời', 'Bên', 'Hoạt động']].concat(list.map(function (e) {
+          return [fmtTime(e.ts), e.who, e.moiLabel, SIDE_LABEL[e.side], EVENT_LABEL[e.type] ? EVENT_LABEL[e.type](e) : e.type];
+        }));
+      }
+    }
+  };
+
+  function render() {
+    if (!state.data) return;
+    var m = buildModel(state.data);
+    state.model = m;
+    renderStats(m);
+    var tab = TABS[state.tab];
+    $('tab-note').textContent = tab.note;
+    $('tab-content').innerHTML = tab.html(tab.rows(m));
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-tab') === state.tab);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#side-filter button'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-side') === state.side);
+    });
+  }
+
+  function load(silent) {
+    if (!silent) $('updated-at').textContent = 'Đang tải…';
+    return api('GET').then(function (res) {
+      state.data = res.data;
+      state.loadedAt = Date.now();
+      $('updated-at').textContent = 'Cập nhật ' + fmtTime(state.loadedAt).replace(/^(\d+:\d+).*/, '$1');
+      render();
+    }).catch(function (err) {
+      if (err.code === 'unauthorized' || err.code === 'locked') {
+        logout(errorHtml(err.code));
+        return;
+      }
+      $('updated-at').textContent = 'Lỗi tải dữ liệu';
+      if (!silent) toast('Không tải được dữ liệu: ' + err.code);
+    });
+  }
+
+  function startApp() {
+    $('login-view').hidden = true;
+    $('app-view').hidden = false;
+    load();
+    clearInterval(state.timer);
+    // Tự cập nhật mỗi 30 giây khi đang mở trang
+    state.timer = setInterval(function () {
+      if (document.visibilityState === 'visible') load(true);
+    }, 30000);
+  }
+
+  function logout(messageHtml) {
+    clearInterval(state.timer);
+    clearKey();
+    state.key = '';
+    state.data = null;
+    $('app-view').hidden = true;
+    $('login-view').hidden = false;
+    $('login-msg').innerHTML = messageHtml || '';
+    $('password').value = '';
+    $('password').focus();
+  }
+
+  function downloadCsv() {
+    var tab = TABS[state.tab];
+    var rows = tab.csv(tab.rows(state.model));
+    var csv = rows.map(function (row) {
+      return row.map(function (cell) {
+        var s = String(cell == null ? '' : cell);
+        if (/^[=+\-@]/.test(s)) s = "'" + s; // tránh Excel hiểu nhầm thành công thức
+        return '"' + s.replace(/"/g, '""') + '"';
+      }).join(',');
+    }).join('\r\n');
+    var blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    var sideName = state.side === 'all' ? 'ca-hai-ben' : state.side;
+    a.href = URL.createObjectURL(blob);
+    a.download = 'thiep-cuoi-' + state.tab + '-' + sideName + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  // ---------- Sự kiện ----------
+  $('login-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var key = $('password').value;
+    if (!key) return;
+    state.key = key;
+    $('login-btn').disabled = true;
+    $('login-msg').innerHTML = '';
+    api('GET').then(function (res) {
+      storeKey(key, $('remember').checked);
+      state.data = res.data;
+      startApp();
+    }).catch(function (err) {
+      state.key = '';
+      $('login-msg').innerHTML = errorHtml(err.code);
+    }).then(function () {
+      $('login-btn').disabled = false;
+    });
+  });
+
+  $('logout-btn').addEventListener('click', function () { logout(); });
+  $('refresh-btn').addEventListener('click', function () { load(); });
+  $('export-btn').addEventListener('click', downloadCsv);
+
+  $('search').addEventListener('input', function (e) {
+    state.search = e.target.value;
+    render();
+  });
+
+  $('side-filter').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-side]');
+    if (!b) return;
+    state.side = b.getAttribute('data-side');
+    render();
+  });
+
+  function switchTab(tab) {
+    if (!TABS[tab]) return;
+    state.tab = tab;
+    render();
+  }
+
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-tab]');
+    if (b) switchTab(b.getAttribute('data-tab'));
+  });
+
+  $('stats').addEventListener('click', function (e) {
+    var card = e.target.closest('[data-tab]');
+    if (card) switchTab(card.getAttribute('data-tab'));
+  });
+
+  $('tab-content').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-del]');
+    if (!b) return;
+    var kind = b.getAttribute('data-del');
+    if (!confirm(kind === 'wish' ? 'Xoá lời chúc này? Khách sẽ không còn thấy trên thiệp.' : 'Xoá xác nhận tham dự này?')) return;
+    b.disabled = true;
+    api('POST', { action: 'delete_' + kind, side: b.getAttribute('data-side'), id: b.getAttribute('data-id') })
+      .then(function () { toast('Đã xoá'); return load(true); })
+      .catch(function (err) { b.disabled = false; toast('Không xoá được: ' + err.code); });
+  });
+
+  // Đã đăng nhập trước đó => vào thẳng
+  state.key = getStoredKey();
+  if (state.key) startApp();
+  else $('password').focus();
+})();
+</script>
+</body>
+</html>
