@@ -801,7 +801,7 @@ picture { display: contents; }
 
 .envelope-guest[hidden] { display: none; }
 
-/* Cùng tông đỏ rượu #6d1a20 và font chữ ký Pinyon Script như "Thiệp Mời Cưới" và tên cô dâu chú rể */
+/* Cùng tông đỏ rượu #6d1a20; tên khách dùng Playfair Display nghiêng để không trùng font chữ ký của tên cô dâu chú rể */
 .envelope-guest-label {
   display: flex;
   align-items: center;
@@ -823,13 +823,14 @@ picture { display: contents; }
 }
 
 .envelope-guest-name {
-  font-family: var(--font-cursive);
-  font-size: 2.2rem;
-  font-weight: 500;
-  letter-spacing: 1px;
+  margin-top: 10px;
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0.5px;
   color: #6d1a20;
-  text-shadow: 0 2px 8px rgba(109, 26, 32, 0.12);
-  line-height: 1.2;
+  line-height: 1.35;
   padding: 0 4px;
   overflow-wrap: anywhere;
 }
@@ -837,7 +838,7 @@ picture { display: contents; }
 @media (max-width: 440px) {
   .envelope-guest { margin-top: 8px; }
   .envelope-guest-label { font-size: 0.88rem; }
-  .envelope-guest-name { font-size: 1.9rem; }
+  .envelope-guest-name { font-size: 1.25rem; margin-top: 8px; }
 }
 
 /* Envelope Mobile responsive */

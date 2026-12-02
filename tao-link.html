@@ -101,6 +101,15 @@
         <label for="side-gai">Nhà gái</label>
       </div>
 
+      <label class="lbl">Tạo link trên</label>
+      <div class="sides" style="margin-bottom: 6px;">
+        <input type="radio" name="host" id="host-vercel" value="vercel" checked>
+        <label for="host-vercel">Vercel</label>
+        <input type="radio" name="host" id="host-github" value="github">
+        <label for="host-github">GitHub</label>
+      </div>
+      <p class="hint" id="host-hint" style="margin-bottom: 18px;"></p>
+
       <label class="lbl" for="guest">Tên khách mời</label>
       <input type="text" id="guest" maxlength="60" autocomplete="off" placeholder="Ví dụ: Anh Tuấn và gia đình">
       <p class="hint">Gợi ý: ghi kèm cách xưng hô, ví dụ "Bác Hải", "Chị Lan và gia đình".</p>
@@ -125,9 +134,23 @@
 
   <script>
     (function () {
-      // Khung xem trước có tên khách chỉ hoạt động trên Vercel => luôn tạo link Vercel
-      var SITE = 'https://thangtrangwedding.vercel.app';
+      // Khung xem trước Zalo/Messenger có tên khách cần middleware.js => chỉ chạy trên Vercel.
+      // GitHub Pages là trang tĩnh: thiệp vẫn hiện tên (script.js đọc ?moi) nhưng khung xem trước thì không.
+      var HOSTS = {
+        vercel: {
+          label: 'Vercel',
+          build: function (s, q) { return 'https://thangtrangwedding.vercel.app/' + s + '?' + q; },
+          hint: 'Khuyên dùng: thiệp và khung xem trước Zalo/Messenger đều hiện tên khách.'
+        },
+        github: {
+          label: 'GitHub',
+          build: function (s, q) { return 'https://ducthang22.github.io/ThiepCuoi/' + s + '/?' + q; },
+          hint: 'Dự phòng khi Vercel lỗi: thiệp vẫn hiện tên khách, nhưng khung xem trước Zalo/Messenger chỉ hiện tiêu đề chung.'
+        }
+      };
       var HISTORY_KEY = 'tao_link_history';
+      var HOST_KEY = 'tao_link_host';
+      var hostHint = document.getElementById('host-hint');
       var guestInput = document.getElementById('guest');
       var resultEl = document.getElementById('result');
       var copyBtn = document.getElementById('copy');
@@ -139,8 +162,9 @@
 
       function clean(name) { return name.replace(/\s+/g, ' ').trim().slice(0, 60); }
       function side() { return document.querySelector('input[name=side]:checked').value; }
-      function buildLink(s, name) {
-        return SITE + '/' + s + '?' + new URLSearchParams({ moi: name }).toString();
+      function host() { return document.querySelector('input[name=host]:checked').value; }
+      function buildLink(s, h, name) {
+        return HOSTS[h].build(s, new URLSearchParams({ moi: name }).toString());
       }
 
       function showToast(msg) {
@@ -174,7 +198,8 @@
           var span = document.createElement('span');
           span.textContent = item.name + ' ';
           var small = document.createElement('small');
-          small.textContent = item.side === 'nha-gai' ? '· Nhà gái' : '· Nhà trai';
+          small.textContent = (item.side === 'nha-gai' ? '· Nhà gái' : '· Nhà trai')
+            + (item.host === 'github' ? ' · GitHub' : '');
           span.appendChild(small);
           var btn = document.createElement('button');
           btn.type = 'button'; btn.className = 'ghost'; btn.textContent = 'Sao chép';
@@ -186,11 +211,12 @@
 
       function current() {
         var name = clean(guestInput.value);
-        return name ? { name: name, side: side(), link: buildLink(side(), name) } : null;
+        return name ? { name: name, side: side(), host: host(), link: buildLink(side(), host(), name) } : null;
       }
 
       function update() {
         var c = current();
+        hostHint.textContent = HOSTS[host()].hint;
         resultEl.classList.toggle('empty', !c);
         resultEl.textContent = c ? c.link : 'Link sẽ hiện ở đây sau khi bạn nhập tên.';
         copyBtn.disabled = shareBtn.disabled = !c;
@@ -230,6 +256,18 @@
 
       guestInput.addEventListener('input', update);
       document.querySelectorAll('input[name=side]').forEach(function (r) { r.addEventListener('change', update); });
+
+      // Nhớ nền tảng đã chọn lần trước (chỉ trên máy này)
+      try {
+        var savedHost = localStorage.getItem(HOST_KEY);
+        if (HOSTS[savedHost]) document.getElementById('host-' + savedHost).checked = true;
+      } catch (e) {}
+      document.querySelectorAll('input[name=host]').forEach(function (r) {
+        r.addEventListener('change', function () {
+          try { localStorage.setItem(HOST_KEY, host()); } catch (e) {}
+          update();
+        });
+      });
       update();
       renderHistory();
     })();
